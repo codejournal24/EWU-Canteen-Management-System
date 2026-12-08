@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Login — EWU SmartCanteen{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block main_wrapper %}
+<style>
+    .auth-right {
+        background: #ffffff;
+        position: relative;
+        overflow: hidden;
+    }
+    /* Subtle static geometric corner graphics */
+    .bg-graphic-top {
+        position: absolute;
+        top: -90px;
+        right: -90px;
+        width: 280px;
+        height: 280px;
+        pointer-events: none;
+        z-index: 0;
+    }
+    .bg-graphic-bottom {
+        position: absolute;
+        bottom: -80px;
+        left: -80px;
+        width: 240px;
+        height: 240px;
+        pointer-events: none;
+        z-index: 0;
+    }
+    .auth-form-wrap {
+        max-width: 380px;
+        width: 100%;
+        position: relative;
+        z-index: 1;
+    }
+    .brand-mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #0b2c59 0%, #16488a 100%);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        box-shadow: 0 8px 18px rgba(11, 44, 89, 0.18);
+        margin-bottom: 1.1rem;
+    }
+    .modern-field {
+        display: flex;
+        align-items: center;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 10px;
+        background: #f8fafc;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        padding: 0 0.85rem;
+    }
+    .modern-field:hover {
+        border-color: #cbd5e1;
+        background: #ffffff;
+    }
+    .modern-field:focus-within {
+        background: #ffffff;
+        border-color: #0b2c59;
+        box-shadow: 0 0 0 4px rgba(11, 44, 89, 0.08);
+    }
+    .modern-field i {
+        color: #94a3b8;
+        font-size: 1rem;
+        transition: color 0.18s ease;
+    }
+    .modern-field:focus-within i {
+        color: #0b2c59;
+    }
+    .modern-field input {
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0.72rem 0.65rem;
+        font-size: 0.93rem;
+        color: #0f172a;
+        width: 100%;
+    }
+    .modern-field input:focus {
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+    }
+    .modern-field input::placeholder {
+        color: #94a3b8;
+    }
+    .btn-eye {
+        border: none;
+        outline: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 0;
+        cursor: pointer;
+    }
+    .btn-eye:hover {
+        color: #0b2c59;
+    }
+    .btn-signin {
+        background: #0b2c59;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.95rem;
+        padding: 0.75rem;
+        border-radius: 10px;
+        border: none;
+        transition: all 0.18s ease;
+    }
+    .btn-signin:hover {
+        background: #071e3d;
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(11, 44, 89, 0.22);
+    }
+    .role-pill {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #334155;
+        font-size: 0.82rem;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 0.5rem 0.6rem;
+        transition: all 0.15s ease;
+    }
+    .role-pill:hover {
+        border-color: #0b2c59;
+        background: #f8fafc;
+        color: #0b2c59;
+    }
+</style>
+
+<div class="container-fluid p-0">
+    <div class="row g-0 min-vh-100">
+        <!-- Left Panel: EWU Campus Photo & Branding -->
+        <div class="col-lg-7 d-none d-lg-flex flex-column justify-content-between p-5 auth-hero">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark p-2 rounded-3 fs-5"><i class="bi bi-cup-hot-fill"></i></span>
+                <div>
+                    <div class="fw-bold fs-5 lh-1">EAST WEST UNIVERSITY</div>
+                    <small class="text-white-50">SmartCanteen Cashless Portal</small>
+                </div>
+            </div>
+
+            <div class="my-auto" style="max-width: 540px;">
+                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 rounded-pill px-3 py-2 mb-3">
+                    <i class="bi bi-credit-card-2-front me-1"></i> RFID-Enabled Campus Dining
+                </span>
+                <h1 class="display-5 fw-bold mb-3">Skip the Lunch Rush.<br>Tap &amp; Dine Smart.</h1>
+                <p class="lead text-white-50 mb-4">
+                    Check live canteen stock, pre-order meals between lectures, and pay cashlessly with your EWU RFID ID card.
+                </p>
+                <div class="row g-3 small">
+                    <div class="col-6">
+                        <div class="p-3 rounded-3 bg-white bg-opacity-10 border border-white border-opacity-10">
+                            <i class="bi bi-lightning-charge-fill text-warning fs-5"></i>
+                            <div class="fw-semibold mt-1">Instant Pre-Orders</div>
+                            <div class="text-white-50">Digital tokens with live status</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-3 bg-white bg-opacity-10 border border-white border-opacity-10">
+                            <i class="bi bi-shield-lock-fill text-warning fs-5"></i>
+                            <div class="fw-semibold mt-1">ACID Transactions</div>
+                            <div class="text-white-50">Atomic RFID wallet security</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="small text-white-50">
+                CSE302 Database Systems Project &bull; East West University, Aftabnagar, Dhaka
+            </div>
+        </div>
+
+        <!-- Right Panel: Minimal Login with Subtle Static Graphics -->
+        <div class="col-lg-5 d-flex flex-column justify-content-between align-items-center p-4 p-sm-5 auth-right">
+            <!-- Top-right soft geometric SVG -->
+            <svg class="bg-graphic-top" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="140" cy="140" r="130" fill="#0B2C59" fill-opacity="0.035"/>
+                <circle cx="140" cy="140" r="92" stroke="#D4AF37" stroke-opacity="0.18" stroke-width="1.5"/>
+                <circle cx="140" cy="140" r="54" fill="#0B2C59" fill-opacity="0.03"/>
+            </svg>
+
+            <!-- Bottom-left soft geometric SVG -->
+            <svg class="bg-graphic-bottom" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="120" cy="120" r="110" fill="#D4AF37" fill-opacity="0.05"/>
+                <circle cx="120" cy="120" r="70" stroke="#0B2C59" stroke-opacity="0.08" stroke-width="1.5"/>
+            </svg>
+
+            <div></div>
+
+            <div class="auth-form-wrap">
+                <div class="mb-4">
+                    <div class="brand-mark">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <h2 class="fw-bold tracking-tight mb-1" style="color: #0f172a;">Sign in</h2>
+                    <p class="text-muted small mb-0">Enter your EWU email and password to continue.</p>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small rounded-3 border-0" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('login') }}" autocomplete="off">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-dark mb-1">EWU Email</label>
+                        <div class="modern-field">
+                            <i class="bi bi-envelope"></i>
+                            <input type="text" id="emailInput" name="email" placeholder="202X-X-XX-XXX@std.ewubd.edu" autocomplete="off" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">Password</label>
+                        <div class="modern-field">
+                            <i class="bi bi-lock"></i>
+                            <input type="password" id="passwordInput" name="password" placeholder="••••••••" autocomplete="new-password" required>
+                            <button type="button" class="btn-eye" onclick="togglePass()" title="Show/Hide Password">
+                                <i class="bi bi-eye" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-signin w-100">
+                        Sign in <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <!-- Clean One-Click Fill Buttons -->
+                <div class="d-grid gap-2 mt-3" style="grid-template-columns: repeat(3, 1fr);">
+                    <button type="button" class="role-pill" onclick="fillDemo('canteen.admin@ewubd.edu')">
+                        <i class="bi bi-shield-check me-1 text-danger"></i>Admin
+                    </button>
+                    <button type="button" class="role-pill" onclick="fillDemo('antu.chowdhury@ewubd.edu')">
+                        <i class="bi bi-person-badge me-1 text-primary"></i>Faculty
+                    </button>
+                    <button type="button" class="role-pill" onclick="fillDemo('2024-3-60-499@std.ewubd.edu')">
+                        <i class="bi bi-mortarboard me-1 text-success"></i>Student
+                    </button>
+                </div>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Don't have an account?
+                    <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none" style="color: #0b2c59;">Create account</a>
+                </p>
+            </div>
+
+            <div class="small text-muted opacity-75 position-relative" style="z-index: 1;">
+                &copy; 2026 EWU SmartCanteen
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillDemo(email) {
+        document.getElementById('emailInput').value = email;
+        document.getElementById('passwordInput').value = 'password123';
+    }
+    function togglePass() {
+        const input = document.getElementById('passwordInput');
+        const icon = document.getElementById('eyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('bi-eye', 'bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('bi-eye-slash', 'bi-eye');
+        }
+    }
+</script>
+{% endblock %}

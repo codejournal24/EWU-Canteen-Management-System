@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — EWU SmartCanteen{% endblock %}
+{% block content %}
+
+<!-- Executive KPI Summary Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+                <div>
+                    <div class="small text-muted fw-semibold">Active Queue</div>
+                    <div class="fs-4 fw-bold">
+                        {{ (orders | selectattr('order_status', 'in', ['PENDING', 'READY']) | list | length) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                <div>
+                    <div class="small text-muted fw-semibold">Completed Orders</div>
+                    <div class="fs-4 fw-bold">
+                        {{ (orders | selectattr('order_status', 'equalto', 'COMPLETED') | list | length) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-grid-1x2-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-semibold">Menu Items</div>
+                    <div class="fs-4 fw-bold">{{ menu_items | length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-semibold">EWU Accounts</div>
+                    <div class="fs-4 fw-bold">{{ users | length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Virtual RFID Tap Checkout Terminal -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white py-3 fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-broadcast-pin fs-5"></i>
+                <span>Virtual RFID Tap Terminal (ACID Checkout)</span>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_rfid_checkout') }}" class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Order ID</label>
+                        <input type="number" name="order_id" class="form-control" placeholder="e.g. 8" required>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Tap EWU RFID Card UID</label>
+                        <input type="text" name="card_uid" class="form-control font-monospace" placeholder="e.g. 2023-1-10-122" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">
+                            <i class="bi bi-credit-card-2-front me-1"></i> Simulate RFID Tap &amp; Pay
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wallet Recharge Desk -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header text-white py-3 fw-bold d-flex align-items-center gap-2" style="background-color: var(--ewu-navy);">
+                <i class="bi bi-cash-coin fs-5 text-warning"></i>
+                <span>Wallet Top-Up Desk</span>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_recharge_wallet') }}" class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Select EWU Student / Faculty</label>
+                        <select name="card_uid" class="form-select" required>
+                            {% for u in users if u.role != 'ADMIN' %}
+                                <option value="{{ u.card_uid }}">{{ u.card_uid }} — {{ u.full_name }} ({{ "%.2f"|format(u.wallet_balance) }} BDT)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Amount (BDT)</label>
+                        <input type="number" step="0.01" min="1" name="amount" class="form-control" placeholder="500" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-ewu w-100">
+                            <i class="bi bi-plus-circle me-1"></i> Credit RFID Wallet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Order Queue -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-list-check text-primary me-2"></i>Live Canteen Order Queue
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Token</th>
+                            <th>Customer (Card UID)</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in orders %}
+                        <tr>
+                            <td class="fw-bold">#{{ o.order_id }}</td>
+                            <td><span class="badge bg-dark font-monospace">{{ o.token_number }}</span></td>
+                            <td>
+                                <span class="fw-semibold">{{ o.full_name }}</span><br>
+                                <code class="small">{{ o.card_uid }}</code>
+                                <span class="text-muted small">(Bal: {{ "%.2f"|format(o.wallet_balance) }})</span>
+                            </td>
+                            <td class="small">{{ o.items_summary }}</td>
+                            <td class="fw-semibold">{{ "%.2f"|format(o.total_amount) }} BDT</td>
+                            <td>
+                                <span class="badge rounded-pill bg-{{ 'success' if o.order_status=='COMPLETED' else ('warning text-dark' if o.order_status=='READY' else ('info text-dark' if o.order_status=='PENDING' else 'secondary')) }}">
+                                    {{ o.order_status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if o.order_status == 'PENDING' %}
+                                    <form method="POST" action="{{ url_for('admin_mark_ready', order_id=o.order_id) }}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-warning py-0 px-2">
+                                            <i class="bi bi-bell-fill me-1"></i>Mark Ready
+                                        </button>
+                                    </form>
+                                {% elif o.order_status == 'COMPLETED' %}
+                                    <form method="POST" action="{{ url_for('admin_refund_order', order_id=o.order_id) }}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Atomic Refund
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu & Stock CRUD -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-sliders text-primary me-2"></i>Menu &amp; Stock Management (Full CRUD)
+            </div>
+            <div class="card-body border-bottom bg-light">
+                <form method="POST" action="{{ url_for('admin_add_menu') }}" class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category_id" class="form-select form-select-sm" required>
+                            {% for c in categories %}
+                                <option value="{{ c.category_id }}">{{ c.category_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">New Item Name</label>
+                        <input type="text" name="item_name" class="form-control form-control-sm" placeholder="e.g. Chicken Roll" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Price (BDT)</label>
+                        <input type="number" step="1" min="1" name="unit_price" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Stock Qty</label>
+                        <input type="number" name="stock_qty" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th>Price / Stock / Availability</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in menu_items %}
+                        <tr>
+                            <td class="fw-semibold">{{ m.item_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ m.category_name }}</span></td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_update_menu', item_id=m.item_id) }}" class="d-flex gap-2 align-items-center">
+                                    <input type="number" step="1" min="1" name="unit_price" value="{{ m.unit_price|int }}" class="form-control form-control-sm" style="width: 90px;" required>
+                                    <input type="number" name="stock_qty" value="{{ m.stock_qty }}" class="form-control form-control-sm" style="width: 75px;" required>
+                                    <select name="is_available" class="form-select form-select-sm" style="width: 120px;">
+                                        <option value="1" {% if m.is_available %}selected{% endif %}>Available</option>
+                                        <option value="0" {% if not m.is_available %}selected{% endif %}>Unavailable</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                        <i class="bi bi-floppy me-1"></i>Save
+                                    </button>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_delete_menu', item_id=m.item_id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Audit Log -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-clock-history text-secondary me-2"></i>Menu Audit Log <span class="badge bg-secondary-subtle text-secondary ms-1">Trigger: trg_audit_menu_update</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Audit ID</th>
+                            <th>Item</th>
+                            <th>Price Change</th>
+                            <th>Stock Change</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in audit_logs %}
+                        <tr>
+                            <td class="fw-bold">#{{ log.audit_id }}</td>
+                            <td>{{ log.item_name }}</td>
+                            <td>{{ log.old_price }} &rarr; <strong>{{ log.new_price }}</strong></td>
+                            <td>{{ log.old_stock }} &rarr; <strong>{{ log.new_stock }}</strong></td>
+                            <td class="small text-muted">{{ log.changed_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Update any menu price or stock above to see the trigger log it automatically.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Register — EWU SmartCanteen{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block main_wrapper %}
+<div class="container-fluid p-0">
+    <div class="row g-0 min-vh-100">
+        <!-- Left Panel -->
+        <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 auth-hero">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark p-2 rounded-3 fs-5"><i class="bi bi-cup-hot-fill"></i></span>
+                <div class="fw-bold fs-5">EWU SmartCanteen</div>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-3">Link Your EWU RFID ID Card</h2>
+                <p class="text-white-50">
+                    Register with your official East West University Student ID or Faculty Initial. Only verified <code>@std.ewubd.edu</code> and <code>@ewubd.edu</code> emails are accepted by the database.
+                </p>
+            </div>
+            <div class="small text-white-50">CSE302 Database Systems &bull; East West University</div>
+        </div>
+
+        <!-- Right Form -->
+        <div class="col-lg-7 d-flex align-items-center justify-content-center p-4 p-md-5 bg-white">
+            <div class="w-100" style="max-width: 480px;">
+                <h3 class="fw-bold mb-1">Create Campus Account</h3>
+                <p class="text-muted small mb-4">Your account will be linked directly to your RFID wallet ledger.</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('register') }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">EWU Card UID</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-upc-scan"></i></span>
+                                <input type="text" name="card_uid" class="form-control" placeholder="2024-3-60-500 or ANTU" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Campus Role</label>
+                            <select name="role" class="form-select">
+                                <option value="STUDENT">Student</option>
+                                <option value="FACULTY">Faculty</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                <input type="text" name="full_name" class="form-control" placeholder="Your full name" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Official EWU Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                <input type="email" name="email" class="form-control" placeholder="...@std.ewubd.edu or ...@ewubd.edu" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Password (min 6 characters)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-shield-lock"></i></span>
+                                <input type="password" name="password" class="form-control" minlength="6" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-ewu w-100 py-2 rounded-3 mt-4">
+                        <i class="bi bi-person-plus-fill me-1"></i> Register Account
+                    </button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Already have an account? <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none">Sign In</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

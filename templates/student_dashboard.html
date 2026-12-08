@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Student Portal — EWU SmartCanteen{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Digital EWU NFC/RFID Card + Pre-Order Cart + Profile -->
+    <div class="col-lg-4">
+        <!-- NFC RFID Wallet Card -->
+        <div class="rfid-card p-4 shadow mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="small text-warning fw-bold text-uppercase">EWU Cashless RFID Wallet</div>
+                    <div class="small text-white-50">{{ user.role }} ACCOUNT</div>
+                </div>
+                <!-- Contactless NFC Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="NFC / RFID Enabled">
+                    <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
+                    <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
+                    <path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"/>
+                    <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+                </svg>
+            </div>
+            <div class="mb-3">
+                <div class="small text-white-50">Available Balance</div>
+                <div class="display-6 fw-bold">{{ "%.2f"|format(user.wallet_balance) }} <span class="fs-5 fw-normal">BDT</span></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end pt-2 border-top border-white border-opacity-25 small">
+                <div>
+                    <div class="text-white-50">Card UID</div>
+                    <div class="fw-bold font-monospace">{{ user.card_uid }}</div>
+                </div>
+                <div class="text-end">
+                    <div class="text-white-50">Holder</div>
+                    <div class="fw-semibold">{{ user.full_name }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pre-Order Shopping Cart -->
+        <div class="card mb-4 border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-cart3 text-primary me-2"></i>Pre-Order Cart</span>
+                <span class="badge bg-primary rounded-pill">{{ cart_items | length }} item(s)</span>
+            </div>
+            <div class="card-body">
+                {% if cart_items %}
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for c in cart_items %}
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold small">{{ c.item_name }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">
+                                    {{ c.quantity }} &times; {{ "%.2f"|format(c.unit_price) }} BDT
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold small">{{ "%.2f"|format(c.subtotal) }}</span>
+                                <form method="POST" action="{{ url_for('cart_remove', item_id=c.item_id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Remove">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pt-2 border-top">
+                        <span class="fw-bold">Total Bill</span>
+                        <span class="fs-5 fw-bold text-primary">{{ "%.2f"|format(cart_total) }} BDT</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <form method="POST" action="{{ url_for('cart_checkout') }}" class="flex-grow-1">
+                            <button type="submit" class="btn btn-success w-100 fw-semibold">
+                                <i class="bi bi-check2-circle me-1"></i>Place Pre-Order
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('cart_clear') }}">
+                            <button type="submit" class="btn btn-outline-secondary" title="Clear Cart">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-3 small">
+                        <i class="bi bi-bag-plus fs-3 d-block mb-1 opacity-50"></i>
+                        Cart is empty. Add items from the menu to build your pre-order.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Update Profile -->
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-person-gear text-primary me-2"></i>Update Profile
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-2"><i class="bi bi-envelope me-1"></i>{{ user.email }}</p>
+                <form method="POST" action="{{ url_for('update_profile') }}" class="d-flex gap-2">
+                    <input type="text" name="full_name" value="{{ user.full_name }}" class="form-control form-control-sm" required>
+                    <button type="submit" class="btn btn-sm btn-ewu px-3">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Live Menu with Auto-Filtering Category -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-egg-fried text-warning me-2"></i>Live Canteen Menu</h5>
+                <form method="GET" action="{{ url_for('student_dashboard') }}" class="d-flex gap-2">
+                    <select name="category_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for c in categories %}
+                            <option value="{{ c.category_id }}" {% if selected_category == c.category_id|string %}selected{% endif %}>
+                                {{ c.category_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Live Stock</th>
+                            <th>Add to Cart</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in menu_items %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.item_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ item.category_name }}</span></td>
+                            <td class="fw-bold text-primary">{{ "%.2f"|format(item.unit_price) }} BDT</td>
+                            <td>
+                                {% if item.is_available and item.stock_qty > 0 %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-check-circle me-1"></i>{{ item.stock_qty }} left
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        <i class="bi bi-x-circle me-1"></i>Unavailable
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('cart_add') }}" class="d-flex gap-1">
+                                    <input type="hidden" name="item_id" value="{{ item.item_id }}">
+                                    <input type="hidden" name="category_id" value="{{ selected_category }}">
+                                    <input type="number" name="quantity" value="1" min="1" class="form-control form-control-sm" style="width: 68px;" required>
+                                    <button type="submit" class="btn btn-sm btn-ewu">
+                                        <i class="bi bi-cart-plus me-1"></i>Add
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No items in this category yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Left: My Orders -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-receipt-cutoff text-primary me-2"></i>My Pre-Orders &amp; Digital Tokens
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Token</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in my_orders %}
+                        <tr>
+                            <td><span class="badge bg-dark font-monospace">{{ o.token_number }}</span></td>
+                            <td class="small">{{ o.items_summary }}</td>
+                            <td class="fw-semibold">{{ "%.2f"|format(o.total_amount) }} BDT</td>
+                            <td>
+                                <span class="badge rounded-pill bg-{{ 'success' if o.order_status=='COMPLETED' else ('warning text-dark' if o.order_status=='READY' else ('info text-dark' if o.order_status=='PENDING' else 'secondary')) }}">
+                                    {{ o.order_status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if o.order_status == 'PENDING' %}
+                                <form method="POST" action="{{ url_for('cancel_order', order_id=o.order_id) }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">
+                                        <i class="bi bi-x-lg"></i> Cancel
+                                    </button>
+                                </form>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No orders placed yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Right: Wallet Ledger -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-wallet2 text-success me-2"></i>Wallet Transaction Ledger
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td>
+                                <span class="badge rounded-pill bg-{{ 'success' if t.txn_type=='RECHARGE' else ('info text-dark' if t.txn_type=='REFUND' else 'danger') }}">
+                                    <i class="bi bi-{{ 'arrow-down-circle' if t.txn_type in ['RECHARGE','REFUND'] else 'arrow-up-circle' }} me-1"></i>{{ t.txn_type }}
+                                </span>
+                            </td>
+                            <td class="fw-semibold">{{ "%.2f"|format(t.amount) }} BDT</td>
+                            <td class="small text-muted">{{ t.txn_time }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">No transactions recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
